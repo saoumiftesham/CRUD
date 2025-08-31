@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart';
 
 class AddNewProductScreen extends StatefulWidget {
   const AddNewProductScreen({super.key});
@@ -16,6 +18,8 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
   final TextEditingController _quantityTEController = TextEditingController();
   final TextEditingController _imageTEController = TextEditingController();
   final TextEditingController _codeTEController = TextEditingController();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  bool _addNewProductProgress = false;
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -34,87 +38,164 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
 
   Widget _buildProductForm() {
     return Form(
-        child: Column(
-          children: [
-            TextFormField(
-              controller: _nameTEController,
-              decoration: const InputDecoration(
+      key: _formKey,
+      child: Column(
+        children: [
+          TextFormField(
+            controller: _nameTEController,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            decoration: const InputDecoration(
                 hintText: 'Name',
                 labelText: 'Product Name'
-              ),
-              validator: (String ? value){
-                if(value?.trim().isEmpty ?? true)
-                  {
-                    return 'Enter product name';
-                  }
-                return null;
-              },
             ),
-            TextFormField(controller: _priceTEController,
-              decoration: const InputDecoration(
-                  hintText: 'Price',
-                  labelText: 'Product Price'
-              ),
-              validator: (String ? value){
-                if(value?.trim().isEmpty ?? true)
-                {
-                  return 'Enter product price';
-                }
-                return null;
-              },),
-            TextFormField(controller: _totalPriceTEController,
-              decoration: const InputDecoration(
-                  hintText: 'Total price',
-                  labelText: 'Product Total Price'
-              ),
-              validator: (String ? value){
-                if(value?.trim().isEmpty ?? true)
-                {
-                  return 'Enter product total price';
-                }
-                return null;
-              },),
-            TextFormField(controller: _quantityTEController,
-              decoration: const InputDecoration(
-                  hintText: 'Quantity',
-                  labelText: 'Product Quantity'
-              ),
-              validator: (String ? value){
-                if(value?.trim().isEmpty ?? true)
-                {
-                  return 'Enter product quantity';
-                }
-                return null;
-              },),
-            TextFormField(controller: _imageTEController,
-              decoration: const InputDecoration(
-                  hintText: 'Image url',
-                  labelText: 'Product Image'
-              ),
-              validator: (String ? value){
-                if(value?.trim().isEmpty ?? true)
-                {
-                  return 'Enter product image';
-                }
-                return null;
-              },),
-            TextFormField(controller: _codeTEController,
-              decoration: const InputDecoration(
-                  hintText: 'Code',
-                  labelText: 'Product Code'
-              ),
-              validator: (String ? value){
-                if(value?.trim().isEmpty ?? true)
-                {
-                  return 'Enter product code';
-                }
-                return null;
-              },),
-            const SizedBox(height: 16),
-            ElevatedButton(onPressed: () {}, child: Text('Add Product'))
-          ],
+            validator: (String ? value){
+              if(value?.trim().isEmpty ?? true)
+              {
+                return 'Enter product name';
+              }
+              return null;
+            },
+          ),
+          TextFormField(
+            controller: _priceTEController,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+                hintText: 'Price',
+                labelText: 'Product Price'
+            ),
+            validator: (String ? value){
+              if(value?.trim().isEmpty ?? true)
+              {
+                return 'Enter product price';
+              }
+              return null;
+            },),
+          TextFormField(
+            controller: _totalPriceTEController,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+                hintText: 'Total price',
+                labelText: 'Product Total Price'
+            ),
+            validator: (String ? value){
+              if(value?.trim().isEmpty ?? true)
+              {
+                return 'Enter product total price';
+              }
+              return null;
+            },),
+          TextFormField(
+            controller: _quantityTEController,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+                hintText: 'Quantity',
+                labelText: 'Product Quantity'
+            ),
+            validator: (String ? value){
+              if(value?.trim().isEmpty ?? true)
+              {
+                return 'Enter product quantity';
+              }
+              return null;
+            },),
+          TextFormField(
+            controller: _imageTEController,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            decoration: const InputDecoration(
+                hintText: 'Image url',
+                labelText: 'Product Image'
+            ),
+            validator: (String ? value){
+              if(value?.trim().isEmpty ?? true)
+              {
+                return 'Enter product image';
+              }
+              return null;
+            },),
+          TextFormField(
+            controller: _codeTEController,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            decoration: const InputDecoration(
+                hintText: 'Code',
+                labelText: 'Product Code'
+            ),
+            validator: (String ? value){
+              if(value?.trim().isEmpty ?? true)
+              {
+                return 'Enter product code';
+              }
+              return null;
+            },),
+          const SizedBox(height: 16),
+          Visibility(
+            visible: _addNewProductProgress == false,
+            replacement: const Center(
+              child:CircularProgressIndicator(),
+            ),
+            child: ElevatedButton(
+                onPressed: () {
+                  if(_formKey.currentState!.validate()){
+                    _addNewProduct();
+                  }
+                }, child: Text('Add Product')),
+          )
+        ],
+      ),
+    );
+  }
+
+  Future<void> _addNewProduct() async{
+    _addNewProductProgress = true;
+    setState(() {});
+    Uri uri =Uri.parse('https://crud.teamrabbil.com/api/v1/CreateProduct');
+
+    Map<String,dynamic> requestBody = {
+      "Img":_imageTEController.text.trim(),
+      "ProductCode":_codeTEController.text.trim(),
+      "ProductName":_nameTEController.text.trim(),
+      "Qty":_quantityTEController.text.trim(),
+      "TotalPrice":_totalPriceTEController.text.trim(),
+      "UnitPrice":_priceTEController.text.trim()
+    };
+
+    Response response = await post(
+        uri,
+        headers: {
+          'Content-type' : 'application/json'
+        },
+        body: jsonEncode(requestBody)
+    );
+    print(response.statusCode);
+    print(response.body);
+    _addNewProductProgress = false;
+    setState(() {});
+    if(response.statusCode == 200){
+      _clearTextField();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('New Product added!')
         ),
       );
+    }
+    else{
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content:Text('New product add failed! Try again.'),
+          )
+      );
+    }
+  }
+
+  void _clearTextField(){
+    _nameTEController.clear();
+    _priceTEController.clear();
+    _codeTEController.clear();
+    _imageTEController.clear();
+    _totalPriceTEController.clear();
+    _quantityTEController.clear();
   }
 
   @override

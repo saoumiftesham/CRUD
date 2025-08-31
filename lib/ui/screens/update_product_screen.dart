@@ -1,9 +1,15 @@
+import 'dart:convert';
+
+import 'package:crud/models/product.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart';
 
 class UpdateProductScreen extends StatefulWidget {
-  const UpdateProductScreen({super.key});
+  const UpdateProductScreen({super.key, required  this.product});
 
   static const String name ='/update-product';
+
+  final Product product;
 
   @override
   State<UpdateProductScreen> createState() => _UpdateProductScreenState();
@@ -16,7 +22,19 @@ class _UpdateProductScreenState extends State<UpdateProductScreen> {
   final TextEditingController _quantityTEController = TextEditingController();
   final TextEditingController _imageTEController = TextEditingController();
   final TextEditingController _codeTEController = TextEditingController();
+  bool _updateProductProgress = false;
+
   @override
+  void  initState(){
+    super.initState();
+    _nameTEController.text = widget.product.ProductName ?? '';
+    _priceTEController.text = widget.product.unitPrice ?? '';
+    _totalPriceTEController.text = widget.product.totalPrice ?? '';
+    _imageTEController.text = widget.product.quantity ?? '';
+    _codeTEController.text = widget.product.image ?? '';
+  }
+
+
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -34,6 +52,7 @@ class _UpdateProductScreenState extends State<UpdateProductScreen> {
 
   Widget _buildProductForm() {
     return Form(
+      // TODO: complete form validation
       child: Column(
         children: [
           TextFormField(
@@ -111,10 +130,57 @@ class _UpdateProductScreenState extends State<UpdateProductScreen> {
               return null;
             },),
           const SizedBox(height: 16),
-          ElevatedButton(onPressed: () {}, child: Text('Update Product'))
+          Visibility(
+            visible: _updateProductProgress == false,
+            replacement: const Center(
+              child: CircularProgressIndicator(),
+            ),
+            child: ElevatedButton(onPressed: () {
+              // TODO:check form validation
+              _upadateProduct();
+            }, child: Text('Update Product')),
+          )
         ],
       ),
     );
+  }
+
+  Future<void> _upadateProduct() async {
+    _updateProductProgress = true;
+    setState(() {});
+    Uri uri = Uri.parse('https://crud.teamrabbil.com/api/v1/UpdateProduct/${widget.product.id}');
+
+    Map<String,dynamic> requestBody = {
+      "Img":_imageTEController.text.trim(),
+      "ProductCode":_codeTEController.text.trim(),
+      "ProductName":_nameTEController.text.trim(),
+      "Qty":_quantityTEController.text.trim(),
+      "TotalPrice":_totalPriceTEController.text.trim(),
+      "UnitPrice":_priceTEController.text.trim()
+    };
+
+    Response response = await post(
+        uri,
+        headers: {
+          'Content-type' : 'application/json'
+        },
+        body: jsonEncode(requestBody)
+    );
+    print(response.statusCode);
+    print(response.body);
+    _updateProductProgress = false;
+    if(response.statusCode == 200){
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Product has been updated'),
+        ),
+      );
+    }
+    else{
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Product update failed!Try again.'),
+        ),
+      );
+    }
   }
 
   @override
@@ -128,3 +194,4 @@ class _UpdateProductScreenState extends State<UpdateProductScreen> {
     super.dispose();
   }
 }
+
